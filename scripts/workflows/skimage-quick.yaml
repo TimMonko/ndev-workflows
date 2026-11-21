@@ -1,0 +1,14 @@
+modified: '2026-01-08'
+inputs:
+- nuclei
+outputs:
+- "nuclei_gaussian_\u03C3=1.0"
+tasks:
+  "nuclei_gaussian_\u03C3=1.0":
+    callable: napari_skimage.skimage_filter_widget.gaussian_filter_widget
+    params:
+      img_layer: nuclei
+      sigma: 1.0
+      preserve_range: false
+      mode: reflect
+    callable_type: magic_factory

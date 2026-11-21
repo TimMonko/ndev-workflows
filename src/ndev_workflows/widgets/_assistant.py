@@ -33,9 +33,6 @@ class AssistantWidget(QWidget):
     def __init__(self, viewer: napari.viewer.Viewer):
         super().__init__()
         self.viewer = viewer
-
-        # CRITICAL: Install WorkflowManager FIRST to set up global hooks
-        # This ensures all widgets added by Assistant are automatically recorded
         self._manager = WorkflowManager.install(viewer)
 
         self._operations = discover_all_operations()
@@ -114,9 +111,6 @@ class AssistantWidget(QWidget):
             # Wrap regular function
             widget = magicgui(func)
 
-        # DON'T connect here - let the global WorkflowManager hook handle it
-        # The global hook in WorkflowManager._install_hooks() will automatically
-        # connect ALL widgets added via add_dock_widget
 
         # Add to viewer - the global hook will connect automatically
         self.viewer.window.add_dock_widget(widget, name=name)

@@ -1,0 +1,38 @@
+modified: '2026-01-08'
+inputs:
+- nuclei
+outputs:
+- nuclei_threshold_otsu
+- "nuclei_gaussian_\u03C3=1.0_threshold_otsu"
+tasks:
+  "nuclei_gaussian_\u03C3=1.0":
+    callable: napari_skimage.skimage_filter_widget.gaussian_filter_widget
+    params:
+      img_layer: nuclei
+      sigma: 1.0
+      preserve_range: false
+      mode: reflect
+    param_types:
+      img_layer: literal
+      sigma: literal
+      preserve_range: literal
+      mode: literal
+    callable_type: magic_factory
+  nuclei_threshold_otsu:
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget
+    params:
+      img_layer: nuclei
+      method: otsu
+    param_types:
+      img_layer: literal
+      method: data
+    callable_type: magic_factory
+  "nuclei_gaussian_\u03C3=1.0_threshold_otsu":
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget
+    params:
+      img_layer: "nuclei_gaussian_\u03C3=1.0"
+      method: otsu
+    param_types:
+      img_layer: literal
+      method: data
+    callable_type: magic_factory

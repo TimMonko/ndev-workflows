@@ -1,0 +1,24 @@
+name: Test Workflow with Full Types
+description: Demonstrates full type annotations in YAML
+modified: '2026-01-09'
+inputs:
+- existing_labels
+- path/to/image.tif
+outputs:
+- labels
+tasks:
+  raw:
+    callable: __main__.load_image  # magic_factory -> napari.types.ImageData
+    params:
+      arg0: path/to/image.tif  # builtins.str
+  blurred:
+    callable: __main__.gaussian_blur  # magic_factory -> napari.types.ImageData
+    params:
+      arg0: raw  # napari.types.ImageData
+      sigma: 1.5 # builtins.float
+  labels:
+    callable: __main__.threshold  # magic_factory -> napari.types.LabelsData
+    params:
+      arg0: blurred  # napari.types.ImageData
+      arg1: existing_labels # napari.layers.Labels
+      threshold: 0.3 # builtins.float

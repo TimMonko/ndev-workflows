@@ -1,0 +1,7 @@
+modified: '2026-01-08'
+inputs:
+- WGA
+- nuclei
+outputs:
+- nuclei_threshold_otsu
+- 

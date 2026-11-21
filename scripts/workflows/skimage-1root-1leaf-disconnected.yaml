@@ -1,0 +1,18 @@
+modified: '2026-01-07'
+inputs: []
+outputs:
+- "nuclei_gaussian_\u03C3=1.0"
+- "nuclei_gaussian_\u03C3=1.0_threshold_otsu"
+tasks:
+  "nuclei_gaussian_\u03C3=1.0":
+    function: napari_skimage.skimage_filter_widget.gaussian_filter_widget
+    params:
+      img_layer: nuclei
+      sigma: 1.0
+      preserve_range: false
+      mode: reflect
+  "nuclei_gaussian_\u03C3=1.0_threshold_otsu":
+    function: napari_skimage.skimage_threshold_widget.threshold_widget
+    params:
+      img_layer: "nuclei_gaussian_\u03C3=1.0"
+      method: otsu

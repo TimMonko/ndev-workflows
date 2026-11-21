@@ -1,0 +1,31 @@
+modified: '2026-01-08'
+inputs:
+- membrane
+- nuclei
+outputs:
+- "membrane_gaussian_\u03C3=1.0_threshold_otsu"
+- threshold_otsu result
+tasks:
+  "membrane_gaussian_\u03C3=1.0":
+    callable: napari_skimage.skimage_filter_widget.gaussian_filter_widget
+    params:
+      img_layer: membrane
+      sigma: 1.0
+      preserve_range: false
+      mode: reflect
+    callable_type: magic_factory
+  "membrane_gaussian_\u03C3=1.0_threshold_otsu":
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget
+    params:
+      img_layer: "membrane_gaussian_\u03C3=1.0"
+      method: otsu
+    callable_type: magic_factory
+  median_filter result:
+    callable: napari_segment_blobs_and_things_with_membranes.median_filter
+    params:
+      image: nuclei
+      radius: 2.0
+  threshold_otsu result:
+    callable: napari_segment_blobs_and_things_with_membranes.threshold_otsu
+    params:
+      image: median_filter result

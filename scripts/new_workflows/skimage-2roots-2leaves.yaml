@@ -1,0 +1,27 @@
+modified: '2026-01-09'
+inputs:
+- membrane
+- nuclei
+- otsu
+- reflect
+outputs:
+- membrane_gaussian_σ=1.0_threshold_otsu
+- nuclei_threshold_otsu
+tasks:
+  membrane_gaussian_σ=1.0:
+    callable: napari_skimage.skimage_filter_widget.gaussian_filter_widget  # magic_factory -> napari.types.LayerDataTuple
+    params:
+      img_layer: membrane  # napari.layers.Image
+      sigma: 1.0 # builtins.float
+      preserve_range: false # builtins.bool
+      mode: reflect # builtins.str
+  membrane_gaussian_σ=1.0_threshold_otsu:
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget  # magic_factory -> napari.types.LayerDataTuple
+    params:
+      img_layer: membrane_gaussian_σ=1.0  # napari.layers.Image
+      method: otsu # inspect._empty
+  nuclei_threshold_otsu:
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget  # magic_factory -> napari.types.LayerDataTuple
+    params:
+      img_layer: nuclei  # napari.layers.Image
+      method: otsu # inspect._empty

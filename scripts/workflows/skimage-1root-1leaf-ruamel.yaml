@@ -1,0 +1,18 @@
+modified: '2026-01-08'
+inputs:
+- nuclei
+outputs:
+- nuclei_gaussian_σ=1.0_threshold_otsu
+tasks:
+  nuclei_gaussian_σ=1.0:
+    callable: napari_skimage.skimage_filter_widget.gaussian_filter_widget  # magic_factory
+    params:
+      img_layer: nuclei  # literal
+      sigma: 1.0 # literal
+      preserve_range: false # literal
+      mode: reflect # literal
+  nuclei_gaussian_σ=1.0_threshold_otsu:
+    callable: napari_skimage.skimage_threshold_widget.threshold_widget  # magic_factory
+    params:
+      img_layer: nuclei_gaussian_σ=1.0  # literal
+      method: otsu # data

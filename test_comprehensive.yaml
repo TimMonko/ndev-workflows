@@ -1,0 +1,21 @@
+name: Comprehensive Test
+modified: '2026-01-09'
+inputs:
+- mask_layer
+- uint8
+outputs:
+- result
+tasks:
+  data:
+    callable: __main__.create_data  # magic_factory -> napari.types.ImageData
+    params:
+      shape:  # builtins.tuple
+      - 20
+      - 20
+      dtype: uint8 # builtins.str
+  result:
+    callable: __main__.process  # magic_factory -> napari.types.ImageData
+    params:
+      arg0: data  # napari.types.ImageData
+      arg1: mask_layer # napari.layers.Labels
+      factor: 3.5 # builtins.float
