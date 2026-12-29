@@ -21,3 +21,4 @@ jobs:
       id-token: write # codecov OIDC
     with:
       package: ndev_workflows
+      lowest-direct: true

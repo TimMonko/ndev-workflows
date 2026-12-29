@@ -32,32 +32,32 @@ requires-python = ">=3.11"  # ndevio requires 3.11+
 # or any other Qt bindings directly (e.g. PyQt5, PySide2).
 # See best practices: https://napari.org/stable/plugins/building_a_plugin/best_practices.html
 dependencies = [
-    "napari",
+    "napari>=0.6.0",
     "nbatch>=0.0.4",
     "ndevio>=0.6.0",
-    "magicgui",
-    "magic-class",
-    "numpy",
-    "dask",
-    "pyyaml",
-    "networkx",  # also a transitive dependency of scikit-image, from napari
+    "magicgui>=0.8.3",
+    "magic-class>=0.7.16",
+    "numpy>=1.26",
+    "dask>=2024.1",
+    "pyyaml>=6.0.1",
+    "networkx>=3.0",  # also a transitive dependency of scikit-image, from napari
 ]
 
 [project.optional-dependencies]
-# napari with its default Qt backend and optional packages, except numba
-all = ["napari[qt,optional-base,bermuda]"]
+# napari with PyQt6 and its optional packages, except numba
+all = ["napari[pyqt6,optional-base,bermuda]>=0.6.0"]
 # Optional visualization dependencies for the workflow inspector graph view
-plot = ["matplotlib"]
+plot = ["matplotlib>=3.8"]
 
 [dependency-groups]
 dev = [
-    "pytest",  # https://docs.pytest.org/en/latest/contents.html
-    "pytest-cov",  # https://pytest-cov.readthedocs.io/en/latest/
-    "pytest-qt",
-    "napari[qt,optional-base,bermuda]",
-    "napari-segment-blobs-and-things-with-membranes",  # TODO: adds 76 transient dependencies, yuck. currently for legacy/current sample test workflows. will try to remove in future
-    "prek",
-    "ruff",
+    "pytest>=8.0",  # https://docs.pytest.org/en/latest/contents.html
+    "pytest-cov>=6.0",  # https://pytest-cov.readthedocs.io/en/latest/
+    "pytest-qt>=4.4",
+    "napari[pyqt6,optional-base,bermuda]>=0.6.0",
+    "napari-segment-blobs-and-things-with-membranes>=0.3.8",  # TODO: adds 76 transient dependencies, yuck. currently for legacy/current sample test workflows. will try to remove in future
+    "prek>=0.3",
+    "ruff>=0.14",
 ]
 
 [project.entry-points."napari.manifest"]
