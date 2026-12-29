@@ -3,7 +3,7 @@
 [![License BSD-3](https://img.shields.io/pypi/l/ndev-workflows.svg?color=green)](https://github.com/ndev-kit/ndev-workflows/raw/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/ndev-workflows.svg?color=green)](https://pypi.org/project/ndev-workflows)
 [![Python Version](https://img.shields.io/pypi/pyversions/ndev-workflows.svg?color=green)](https://python.org)
-[![tests](https://github.com/ndev-kit/ndev-workflows/workflows/tests/badge.svg)](https://github.com/ndev-kit/ndev-workflows/actions)
+[![ci](https://github.com/ndev-kit/ndev-workflows/actions/workflows/ci.yml/badge.svg)](https://github.com/ndev-kit/ndev-workflows/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/ndev-kit/ndev-workflows/branch/main/graph/badge.svg)](https://codecov.io/gh/ndev-kit/ndev-workflows)
 [![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/ndev-workflows)](https://napari-hub.org/plugins/ndev-workflows)
 [![npe2](https://img.shields.io/badge/plugin-npe2-blue?link=https://napari.org/stable/plugins/index.html)](https://napari.org/stable/plugins/index.html)
@@ -146,15 +146,7 @@ print(workflow.tasks)  # Safe - doesn't execute
 ---
 
 ## Contributing
-
-```bash
-git clone https://github.com/ndev-kit/ndev-workflows.git
-cd ndev-workflows
-uv venv
-.venv\Scripts\activate
-uv pip install -e . --group dev
-pytest
-```
+Contributions are welcome! See the [ndev-kit contributing guide](https://github.com/ndev-kit/.github/blob/main/CONTRIBUTING.md) for setup and tests.
 
 ---
 

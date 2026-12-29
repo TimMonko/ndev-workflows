@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
 [project]
 name = "ndev-workflows"
 dynamic = ["version"]
@@ -6,8 +10,7 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [
-  {name = "Tim Monko"},
-  {email = "timmonko@gmail.com"},
+    { name = "Tim Monko", email = "timmonko@gmail.com" }
 ]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
@@ -20,6 +23,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Image Processing",
 ]
 requires-python = ">=3.11"  # ndevio requires 3.11+
@@ -28,32 +32,35 @@ requires-python = ">=3.11"  # ndevio requires 3.11+
 # or any other Qt bindings directly (e.g. PyQt5, PySide2).
 # See best practices: https://napari.org/stable/plugins/building_a_plugin/best_practices.html
 dependencies = [
-    "napari",
+    "napari>=0.5.4",
     "nbatch>=0.0.4",
     "ndevio>=0.6.0",
-    "magicgui",
-    "magic-class",
-    "numpy",
-    "dask",
-    "pyyaml",
-    "networkx",  # also a transitive dependency of scikit-image, from napari
+    "magicgui>=0.8.3",
+    "magic-class>=0.7.16",
+    "numpy>=1.26",
+    "dask>=2024.1",
+    "pyyaml>=6.0.1",
+    "networkx>=3.0",  # also a transitive dependency of scikit-image, from napari
 ]
 
 [project.optional-dependencies]
-# Allow easily installation with the full, default napari installation
-# (including Qt backend) using ndev-workflows[all].
-all = ["napari[all]"]
+# napari with PyQt6 and its optional packages, except numba
+all = [
+    "napari[pyqt6,optional-base]>=0.5.4",
+    "bermuda>=0.1.5",  # not napari[bermuda], which needs napari 0.6
+]
 # Optional visualization dependencies for the workflow inspector graph view
-plot = ["matplotlib"]
+plot = ["matplotlib>=3.8"]
 
 [dependency-groups]
 dev = [
-    "tox-uv",
-    "pytest",  # https://docs.pytest.org/en/latest/contents.html
-    "pytest-cov",  # https://pytest-cov.readthedocs.io/en/latest/
-    "pytest-qt",
-    "napari[pyqt6]",
-    "napari-segment-blobs-and-things-with-membranes",  # TODO: adds 76 transient dependencies, yuck. currently for legacy/current sample test workflows. will try to remove in future
+    "pytest>=8.0",  # https://docs.pytest.org/en/latest/contents.html
+    "pytest-cov>=6.0",  # https://pytest-cov.readthedocs.io/en/latest/
+    "pytest-qt>=4.4",
+    "napari[pyqt6]>=0.5.4",
+    "napari-segment-blobs-and-things-with-membranes>=0.3.8",  # TODO: adds 76 transient dependencies, yuck. currently for legacy/current sample test workflows. will try to remove in future
+    "prek>=0.3",
+    "ruff>=0.14",
 ]
 
 [project.entry-points."napari.manifest"]
@@ -65,22 +72,12 @@ ndev-workflows = "ndev_workflows:napari.yaml"
 "Source Code" = "https://github.com/ndev-kit/ndev-workflows"
 "User Support" = "https://github.com/ndev-kit/ndev-workflows/issues"
 
-[build-system]
-requires = ["setuptools>=43.0.0", "setuptools_scm"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-include-package-data = true
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-"*" = ["*.yaml"]
-
-[tool.setuptools_scm]
-write_to = "src/ndev_workflows/_version.py"
+[tool.hatch.version]
+source = "vcs"
 fallback_version = "0.0.1+nogit"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/ndev_workflows/_version.py"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
