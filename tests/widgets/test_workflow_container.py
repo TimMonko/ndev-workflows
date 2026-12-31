@@ -11,9 +11,13 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import numpy as np
+import pytest
 from ndevio import nImage
 
-from ndev_workflows.widgets._workflow_container import WorkflowContainer
+from ndev_workflows.widgets._workflow_container import (
+    WorkflowContainer,
+    _find_image_files,
+)
 
 
 class MockWorkflow:
@@ -40,6 +44,37 @@ class MockWorkflow:
 # =============================================================================
 
 
+class TestFindImageFiles:
+    """Test which files the image directory contributes to a batch."""
+
+    def test_only_images_naturally_sorted(self, tmp_path):
+        """Test that other files are skipped and the images are sorted."""
+        for name in ('img10.tif', 'img2.tif', 'img1.png', 'data.csv'):
+            (tmp_path / name).touch()
+
+        files = _find_image_files(tmp_path)
+
+        assert [f.name for f in files] == ['img1.png', 'img2.tif', 'img10.tif']
+
+    def test_no_images(self, tmp_path):
+        """Test that a directory without images gives an empty list."""
+        (tmp_path / 'data.csv').touch()
+
+        assert _find_image_files(tmp_path) == []
+
+    def test_file_instead_of_directory(self, tmp_path):
+        """Test that a file is not taken as a directory of one image."""
+        file = tmp_path / 'img.tif'
+        file.touch()
+
+        assert _find_image_files(file) == []
+
+    def test_missing_directory(self, tmp_path):
+        """Test that a missing directory raises."""
+        with pytest.raises(FileNotFoundError):
+            _find_image_files(tmp_path / 'missing')
+
+
 class TestWorkflowContainerBasics:
     """Basic initialization and property tests without viewer."""
 
@@ -60,6 +95,16 @@ class TestWorkflowContainerBasics:
         assert container._workflow_roots.value == str(
             container.workflow.roots()
         )
+
+    def test_image_directory_sets_image_info(self, images_path):
+        """Test that choosing a directory finds its images and channels."""
+        container = WorkflowContainer()
+        container.image_directory.value = images_path
+
+        assert container.image_dir == images_path
+        assert [f.name for f in container.image_files] == ['cells3d2ch.tiff']
+        assert container._channel_names == ['membrane', 'nuclei']
+        assert container._squeezed_img_dims == 'ZYX'
 
     def test_workflow_roots_updated(self, sample_workflow_path):
         """Test that root containers are updated from workflow."""

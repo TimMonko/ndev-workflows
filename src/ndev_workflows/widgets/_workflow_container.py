@@ -23,7 +23,39 @@ from magicgui.widgets import (
 from ._elide import elide_string
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     import napari
+
+_IMAGE_PATTERNS = (
+    '*.tif',
+    '*.tiff',
+    '*.nd2',
+    '*.czi',
+    '*.lif',
+    '*.oib',
+    '*.png',
+    '*.jpg',
+    '*.jpeg',
+    '*.bmp',
+    '*.gif',
+)
+
+
+def _find_image_files(directory: Path) -> list[Path]:
+    """Return the images in a directory, naturally sorted.
+
+    Unlike ``discover_files``, this returns an empty list when there are no
+    images or when ``directory`` is a file.
+    """
+    from nbatch import discover_files
+
+    if directory.is_file():
+        return []
+    try:
+        return discover_files(directory, _IMAGE_PATTERNS)
+    except ValueError:  # no files match
+        return []
 
 
 class WorkflowContainer(Container):
@@ -223,11 +255,11 @@ class WorkflowContainer(Container):
 
     def _get_image_info(self):
         """Get channels and dims from first image in the directory."""
-        from ndevio import helpers, nImage
+        from ndevio import nImage
 
-        self.image_dir, self.image_files = helpers.get_directory_and_files(
-            self.image_directory.value,
-        )
+        directory = self.image_directory.value
+        self.image_files = _find_image_files(directory)
+        self.image_dir = directory
         img = nImage(self.image_files[0])
 
         self._channel_names = img.get_channel_names()
