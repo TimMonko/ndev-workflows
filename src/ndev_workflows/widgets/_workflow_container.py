@@ -230,12 +230,12 @@ class WorkflowContainer(Container):
         )
         img = nImage(self.image_files[0])
 
-        self._channel_names = helpers.get_channel_names(img)
+        self._channel_names = img.get_channel_names()
 
         for widget in self._batch_roots_container:
             widget.choices = self._channel_names
 
-        self._squeezed_img_dims = helpers.get_squeezed_dim_order(img)
+        self._squeezed_img_dims = img.get_squeezed_dim_order()
         return self._squeezed_img_dims
 
     def _update_layer_choices(self):
