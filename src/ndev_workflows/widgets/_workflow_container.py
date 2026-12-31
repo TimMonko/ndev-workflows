@@ -20,6 +20,8 @@ from magicgui.widgets import (
     Select,
 )
 
+from ._elide import elide_string
+
 if TYPE_CHECKING:
     import napari
 
@@ -244,13 +246,11 @@ class WorkflowContainer(Container):
 
     def _update_roots(self):
         """Get the roots from the workflow and update the ComboBox widgets."""
-        from ndevio import helpers
-
         self._batch_roots_container.clear()
         self._viewer_roots_container.clear()
 
         for idx, root in enumerate(self.workflow.roots()):
-            short_root = helpers.elide_string(root, max_length=12)
+            short_root = elide_string(root, max_length=12)
 
             batch_root_combo = ComboBox(
                 label=f'Root {idx}: {short_root}',
@@ -322,13 +322,11 @@ class WorkflowContainer(Container):
 
         Used for v3 format metadata preview.
         """
-        from ndevio import helpers
-
         self._batch_roots_container.clear()
         self._viewer_roots_container.clear()
 
         for idx, root in enumerate(roots):
-            short_root = helpers.elide_string(root, max_length=12)
+            short_root = elide_string(root, max_length=12)
 
             batch_root_combo = ComboBox(
                 label=f'Root {idx}: {short_root}',
