@@ -262,12 +262,17 @@ class WorkflowContainer(Container):
         self.image_dir = directory
         img = nImage(self.image_files[0])
 
-        self._channel_names = img.get_channel_names()
+        # the batch reads the channels of an RGB image from S
+        self._channel_names = (
+            ['red', 'green', 'blue']
+            if 'S' in img.dims.order
+            else img.channel_names
+        )
 
         for widget in self._batch_roots_container:
             widget.choices = self._channel_names
 
-        self._squeezed_img_dims = img.get_squeezed_dim_order()
+        self._squeezed_img_dims = img.squeezed_dims
         return self._squeezed_img_dims
 
     def _update_layer_choices(self):
