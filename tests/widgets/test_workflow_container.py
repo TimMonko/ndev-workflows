@@ -8,10 +8,11 @@ Organized into:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, Mock
 
 import numpy as np
 import pytest
+from magicgui.widgets import ComboBox
 from ndevio import nImage
 
 from ndev_workflows.widgets._workflow_container import (
@@ -464,3 +465,23 @@ def test_directory_without_images(tmp_path, monkeypatch):
     container.image_directory.value = tmp_path
     assert container.image_files == []
     assert messages == [f'No images found in {tmp_path}.']
+
+
+def test_empty_directory_clears_the_root_choices(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        'napari.utils.notifications.show_warning', lambda message: None
+    )
+    container = WorkflowContainer()
+    root = ComboBox(choices=['dna'], nullable=True)
+    container._batch_roots_container.append(root)
+    container.image_directory.value = tmp_path
+    assert 'dna' not in root.choices
+
+
+def test_completion_mentions_warnings():
+    container = WorkflowContainer()
+    container._progress_bar.max = 2
+    for count, ending in ((0, '2 Images'), (1, 'with warnings, see the log')):
+        container._batch_runner = Mock(error_count=0, warning_count=count)
+        container._on_batch_complete()
+        assert container._progress_bar.label.endswith(ending)
