@@ -2,9 +2,54 @@
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 
 from nbatch import batch
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import numpy as np
+    from ndevio import nImage
+
+
+def _layer_type(
+    func: Callable | None, data: np.ndarray
+) -> Literal['image', 'labels']:
+    """Whether the result of a workflow step is an image or labels.
+
+    napari plugins say it in the return type. Other functions, such as
+    scikit-image's and pyclesperanto's, only say it in their name.
+    """
+    if data.dtype.kind not in 'iub':
+        return 'image'  # labels are integers
+    while isinstance(func, partial):
+        func = func.func
+    returns = str(getattr(func, '__annotations__', {}).get('return', ''))
+    if 'LabelsData' in returns:
+        return 'labels'
+    if 'ImageData' in returns:
+        return 'image'
+    name = getattr(func, '__name__', '')
+    return 'labels' if 'label' in name.lower() else 'image'
+
+
+def _grid_attrs(img: nImage, dims: str) -> dict[str, Any]:
+    """The axes, scale and units of *img* for layers that have only *dims*."""
+    attrs = img.layer_attrs
+    scale = dict(zip(attrs.axis_labels, attrs.scale, strict=True))
+    units = dict(zip(attrs.axis_labels, attrs.units, strict=True))
+    for dim in 'ZYX':
+        # Some readers give sizes without a unit. bioio's are micrometers.
+        if getattr(img.physical_pixel_sizes, dim, None):
+            units[dim] = units.get(dim) or 'micrometer'
+    return {
+        'axis_labels': tuple(dims),
+        'scale': tuple(scale.get(dim, 1.0) for dim in dims),
+        'units': tuple(units.get(dim) for dim in dims),
+    }
 
 
 @batch(on_error='continue')
@@ -46,11 +91,8 @@ def process_workflow_file(
     Path
         Path to the saved output file.
     """
-    import dask.array as da
     import numpy as np
-    from bioio.writers import OmeTiffWriter
-    from bioio_base import transforms
-    from ndevio import nImage
+    from ndevio import nImage, write_layers_to_ome_tiff
 
     from ._io import load_workflow
     from ._spec import ensure_runnable
@@ -63,43 +105,40 @@ def process_workflow_file(
     # Capture roots before modifying workflow (stable list of graph inputs)
     root_names = workflow.roots()
 
-    root_stack = []
+    root_images = []
     for idx, root_index in enumerate(root_index_list):
         if 'S' in img.dims.order:
             root_img = img.get_image_data('TSZYX', S=root_index)
         else:
             root_img = img.get_image_data('TCZYX', C=root_index)
 
-        root_stack.append(root_img)
-        workflow.set(name=root_names[idx], func_or_data=np.squeeze(root_img))
+        root_img = np.squeeze(root_img)
+        root_images.append(root_img)
+        workflow.set(name=root_names[idx], func_or_data=root_img)
 
-    result = workflow.get(name=task_names)
+    results = [np.asarray(r) for r in workflow.get(name=task_names)]
 
-    result_stack = np.asarray(result)
-    result_stack = transforms.reshape_data(
-        data=result_stack,
-        given_dims='C' + squeezed_img_dims,
-        return_dims='TCZYX',
-    )
-
-    if result_stack.dtype == np.int64:
-        result_stack = result_stack.astype(np.int32)
-
+    layers = []
     if keep_original_images:
-        dask_images = da.concatenate(root_stack, axis=1)  # along "C"
-        result_stack = da.concatenate([dask_images, result_stack], axis=1)
-        result_names = root_list + task_names
-    else:
-        result_names = task_names
+        layers += [
+            (data, name, 'image')
+            for data, name in zip(root_images, root_list, strict=True)
+        ]
+    layers += [
+        (data, name, _layer_type(workflow.get_function(name), data))
+        for data, name in zip(results, task_names, strict=True)
+    ]
 
+    grid = _grid_attrs(img, squeezed_img_dims)
     output_path = result_dir / (image_file.stem + '.tiff')
-    OmeTiffWriter.save(
-        data=result_stack,
-        uri=output_path,
-        dim_order='TCZYX',
-        channel_names=result_names,
-        image_name=image_file.stem,
-        physical_pixel_sizes=img.physical_pixel_sizes,
+    write_layers_to_ome_tiff(
+        output_path,
+        [
+            # ndevio drops what follows ' :: ' in a name
+            (data, {'name': name.replace(' :: ', ' - '), **grid}, layer_type)
+            for data, name, layer_type in layers
+        ],
+        overwrite=True,
     )
 
     return output_path

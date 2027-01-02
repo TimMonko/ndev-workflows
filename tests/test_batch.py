@@ -7,7 +7,23 @@ in test_workflow_container.py through the WorkflowContainer.batch_workflow().
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pytest
+from bioio.writers import OmeTiffWriter
+from bioio_base.types import PhysicalPixelSizes
+from ndevio import nImage
+from skimage.filters import gaussian
+from skimage.measure import label
+
+from ndev_workflows import Workflow, save_workflow
+from ndev_workflows._batch import _layer_type, process_workflow_file
+
+if TYPE_CHECKING:
+    import napari.types
 
 
 class TestBatchDecorator:
@@ -61,3 +77,76 @@ class TestProcessWorkflowFileImport:
         from ndev_workflows._batch import process_workflow_file
 
         assert callable(process_workflow_file)
+
+
+def _to_image(x) -> napari.types.ImageData: ...
+
+
+def _to_labels(x) -> napari.types.LabelsData: ...
+
+
+def label_objects(x): ...
+
+
+def _blur(x): ...
+
+
+class TestLayerType:
+    """Test what each result of a workflow is saved as."""
+
+    @pytest.mark.parametrize(
+        ('func', 'dtype', 'expected'),
+        [
+            (_to_labels, 'int32', 'labels'),
+            (partial(_to_labels, x=1), 'int32', 'labels'),
+            (_to_image, 'uint16', 'image'),
+            (label_objects, 'int64', 'labels'),
+            (label_objects, 'float32', 'image'),
+            (_blur, 'uint16', 'image'),
+            (None, 'uint16', 'image'),
+        ],
+    )
+    def test_layer_type(self, func, dtype, expected):
+        assert _layer_type(func, np.zeros(1, dtype)) == expected
+
+
+def test_process_workflow_file_opens_as_saved(tmp_path):
+    """Images and labels open as such, with the scale and all label ids."""
+    image = np.zeros((3, 1, 8, 9), dtype=np.uint16)
+    image[:, :, 2:4, 2:4] = 100
+    image_file = tmp_path / 'cells.tiff'
+    OmeTiffWriter.save(
+        image,
+        image_file,
+        dim_order='ZCYX',
+        channel_names=['nuclei'],
+        physical_pixel_sizes=PhysicalPixelSizes(2.0, 0.5, 0.25),
+    )
+    workflow = Workflow()
+    workflow.set('blur (a :: b)', gaussian, 'nuclei')
+    workflow.set('objects', label, 'nuclei')
+    workflow_file = tmp_path / 'workflow.yaml'
+    save_workflow(workflow_file, workflow)
+    result_dir = tmp_path / 'results'
+    result_dir.mkdir()
+
+    process_workflow_file(
+        image_file,
+        result_dir=result_dir,
+        workflow_file=workflow_file,
+        root_index_list=[0],
+        task_names=['blur (a :: b)', 'objects'],
+        keep_original_images=True,
+        root_list=['nuclei'],
+        squeezed_img_dims='ZYX',
+    )
+
+    saved = nImage(result_dir / 'cells.tiff')
+    assert saved.channel_names == ['nuclei', 'blur (a - b)', 'objects']
+    layers = saved.get_layer_data_tuples()
+    assert [kind for _, _, kind in layers] == ['image', 'image', 'labels']
+    np.testing.assert_array_equal(layers[0][0][0], image[:, 0])
+    np.testing.assert_array_equal(layers[2][0][0], image[:, 0] > 0)
+    for _, attrs, _ in layers:
+        assert attrs['scale'] == (2.0, 0.5, 0.25)
+        assert attrs['units'] == ('micrometer',) * 3
