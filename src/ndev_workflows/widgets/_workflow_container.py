@@ -27,20 +27,6 @@ if TYPE_CHECKING:
 
     import napari
 
-_IMAGE_PATTERNS = (
-    '*.tif',
-    '*.tiff',
-    '*.nd2',
-    '*.czi',
-    '*.lif',
-    '*.oib',
-    '*.png',
-    '*.jpg',
-    '*.jpeg',
-    '*.bmp',
-    '*.gif',
-)
-
 
 def _find_image_files(directory: Path) -> list[Path]:
     """Return the images in a directory, naturally sorted.
@@ -48,12 +34,12 @@ def _find_image_files(directory: Path) -> list[Path]:
     Unlike ``discover_files``, this returns an empty list when there are no
     images or when ``directory`` is a file.
     """
-    from nbatch import discover_files
+    from nbatch import IMAGE_PATTERNS, discover_files
 
     if directory.is_file():
         return []
     try:
-        return discover_files(directory, _IMAGE_PATTERNS)
+        return discover_files(directory, IMAGE_PATTERNS)
     except ValueError:  # no files match
         return []
 

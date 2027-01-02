@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from bioio.writers import OmeTiffWriter
 from bioio_base.types import PhysicalPixelSizes
-from ndevio import nImage
+from ndevio import nImage, write_layers_to_ome_zarr
 from skimage.filters import gaussian
 from skimage.measure import label
 
@@ -150,3 +150,50 @@ def test_process_workflow_file_opens_as_saved(tmp_path):
     for _, attrs, _ in layers:
         assert attrs['scale'] == (2.0, 0.5, 0.25)
         assert attrs['units'] == ('micrometer',) * 3
+
+
+def test_process_ome_zarr(tmp_path):
+    """The result is an OME-Zarr too, and never replaces the image."""
+    image = np.zeros((8, 9), dtype=np.uint16)
+    image[2:4, 2:4] = 100
+    attrs = {
+        'name': 'nuclei',
+        'axis_labels': ('Y', 'X'),
+        'scale': (0.5, 0.25),
+        'units': ('micrometer', 'micrometer'),
+    }
+    image_file = tmp_path / 'images' / 'cells.ome.zarr'
+    write_layers_to_ome_zarr(image_file, [(image, attrs, 'image')])
+    workflow = Workflow()
+    workflow.set('blur', gaussian, 'nuclei')
+    workflow.set('objects', label, 'nuclei')
+    workflow_file = tmp_path / 'workflow.yaml'
+    save_workflow(workflow_file, workflow)
+    result_dir = tmp_path / 'results'
+    result_dir.mkdir()
+    settings = {
+        'workflow_file': workflow_file,
+        'root_index_list': [0],
+        'task_names': ['blur', 'objects'],
+        'keep_original_images': True,
+        'root_list': ['nuclei'],
+        'squeezed_img_dims': 'YX',
+    }
+
+    # the second run replaces the first one's result
+    for _ in range(2):
+        path = process_workflow_file(
+            image_file, result_dir=result_dir, **settings
+        )
+
+    assert path == result_dir / 'cells.ome.zarr'
+    layers = nImage(path).get_layer_data_tuples()
+    assert [kind for _, _, kind in layers] == ['image', 'image', 'labels']
+    for _, layer_attrs, _ in layers:
+        assert layer_attrs['scale'] == (0.5, 0.25)
+
+    with pytest.raises(FileExistsError, match='another output directory'):
+        process_workflow_file(
+            image_file, result_dir=image_file.parent, **settings
+        )
+    assert len(nImage(image_file).get_layer_data_tuples()) == 1

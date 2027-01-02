@@ -52,6 +52,31 @@ def _grid_attrs(img: nImage, dims: str) -> dict[str, Any]:
     }
 
 
+def _save_result(
+    image_file: Path, directory: Path, layers: list[tuple]
+) -> Path:
+    """Save the result for *image_file* in *directory*, and return its path.
+
+    The result of an OME-Zarr is an OME-Zarr of the same name, and of any
+    other image an OME-TIFF. Earlier results are replaced, but never the image.
+    """
+    from ndevio import write_layers_to_ome_tiff, write_layers_to_ome_zarr
+
+    if image_file.suffix.lower() == '.zarr':
+        path = directory / image_file.name
+        write = write_layers_to_ome_zarr
+    else:
+        path = directory / (image_file.stem + '.tiff')
+        write = write_layers_to_ome_tiff
+    if path.exists() and path.samefile(image_file):
+        raise FileExistsError(
+            f'Choose another output directory: saving there would replace '
+            f'the image {image_file.name}.'
+        )
+    write(path, layers, overwrite=True)
+    return path
+
+
 @batch(on_error='continue')
 def process_workflow_file(
     image_file: Path,
@@ -92,7 +117,7 @@ def process_workflow_file(
         Path to the saved output file.
     """
     import numpy as np
-    from ndevio import nImage, write_layers_to_ome_tiff
+    from ndevio import nImage
 
     from ._io import load_workflow
     from ._spec import ensure_runnable
@@ -130,15 +155,12 @@ def process_workflow_file(
     ]
 
     grid = _grid_attrs(img, squeezed_img_dims)
-    output_path = result_dir / (image_file.stem + '.tiff')
-    write_layers_to_ome_tiff(
-        output_path,
+    return _save_result(
+        image_file,
+        result_dir,
         [
             # ndevio drops what follows ' :: ' in a name
             (data, {'name': name.replace(' :: ', ' - '), **grid}, layer_type)
             for data, name, layer_type in layers
         ],
-        overwrite=True,
     )
-
-    return output_path
