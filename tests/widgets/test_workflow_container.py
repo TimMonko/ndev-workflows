@@ -453,3 +453,14 @@ class TestViewerWorkflow:
         assert container._progress_bar.value == 2
         assert viewer.layers[2].name == 'membrane-label'
         assert viewer.layers[3].name == 'nucleus-label'
+
+
+def test_directory_without_images(tmp_path, monkeypatch):
+    messages = []
+    monkeypatch.setattr(
+        'napari.utils.notifications.show_warning', messages.append
+    )
+    container = WorkflowContainer()
+    container.image_directory.value = tmp_path
+    assert container.image_files == []
+    assert messages == [f'No images found in {tmp_path}.']

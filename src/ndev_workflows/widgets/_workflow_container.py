@@ -248,6 +248,7 @@ class WorkflowContainer(Container):
 
     def _get_image_info(self):
         """Get channels and dims from first image in the directory."""
+        from napari.utils.notifications import show_warning
         from ndevio import nImage
 
         directory = self.image_directory.value
@@ -256,6 +257,13 @@ class WorkflowContainer(Container):
         self._save_as_zarr.value = any(
             file.suffix.lower() == '.zarr' for file in self.image_files
         )
+        if not self.image_files:
+            show_warning(f'No images found in {directory}.')
+            self._channel_names = []
+            self._squeezed_img_dims = ''
+            for widget in self._batch_roots_container:
+                widget.choices = []
+            return self._squeezed_img_dims
         img = nImage(self.image_files[0])
 
         # the batch reads the channels of an RGB image from S
