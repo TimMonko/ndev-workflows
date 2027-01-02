@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from nbatch import batch
+from nbatch import batch, batch_warning, replacing, result_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -52,31 +52,6 @@ def _grid_attrs(img: nImage, dims: str) -> dict[str, Any]:
     }
 
 
-def _save_result(
-    image_file: Path, directory: Path, layers: list[tuple]
-) -> Path:
-    """Save the result for *image_file* in *directory*, and return its path.
-
-    The result of an OME-Zarr is an OME-Zarr of the same name, and of any
-    other image an OME-TIFF. Earlier results are replaced, but never the image.
-    """
-    from ndevio import write_layers_to_ome_tiff, write_layers_to_ome_zarr
-
-    if image_file.suffix.lower() == '.zarr':
-        path = directory / image_file.name
-        write = write_layers_to_ome_zarr
-    else:
-        path = directory / (image_file.stem + '.tiff')
-        write = write_layers_to_ome_tiff
-    if path.exists() and path.samefile(image_file):
-        raise FileExistsError(
-            f'Choose another output directory: saving there would replace '
-            f'the image {image_file.name}.'
-        )
-    write(path, layers, overwrite=True)
-    return path
-
-
 @batch(on_error='continue')
 def process_workflow_file(
     image_file: Path,
@@ -87,6 +62,7 @@ def process_workflow_file(
     keep_original_images: bool,
     root_list: list[str],
     squeezed_img_dims: str,
+    save_as_zarr: bool = False,
 ) -> Path:
     """Process a single image file through a workflow.
 
@@ -110,6 +86,8 @@ def process_workflow_file(
         Names of root channels (for output naming).
     squeezed_img_dims : str
         Squeezed dimension order of the image.
+    save_as_zarr : bool
+        Save an OME-Zarr instead of an OME-TIFF.
 
     Returns
     -------
@@ -117,15 +95,29 @@ def process_workflow_file(
         Path to the saved output file.
     """
     import numpy as np
-    from ndevio import nImage
+    from ndevio import (
+        nImage,
+        write_layers_to_ome_tiff,
+        write_layers_to_ome_zarr,
+    )
 
     from ._io import load_workflow
     from ._spec import ensure_runnable
+
+    # first, so that a name that is taken doesn't cost a run
+    path = result_path(image_file, result_dir, zarr=save_as_zarr)
+    write = (
+        write_layers_to_ome_zarr if save_as_zarr else write_layers_to_ome_tiff
+    )
 
     workflow = load_workflow(workflow_file, lazy=True)
     workflow = ensure_runnable(workflow)
 
     img = nImage(image_file)
+    if len(img.scenes) > 1:
+        batch_warning(
+            f'only the first of {len(img.scenes)} scenes was processed.'
+        )
 
     # Capture roots before modifying workflow (stable list of graph inputs)
     root_names = workflow.roots()
@@ -155,12 +147,13 @@ def process_workflow_file(
     ]
 
     grid = _grid_attrs(img, squeezed_img_dims)
-    return _save_result(
-        image_file,
-        result_dir,
-        [
-            # ndevio drops what follows ' :: ' in a name
-            (data, {'name': name.replace(' :: ', ' - '), **grid}, layer_type)
-            for data, name, layer_type in layers
-        ],
-    )
+    with replacing(path) as new:
+        write(
+            new,
+            [
+                # ndevio drops what follows ' :: ' in a name
+                (data, {'name': name.replace(' :: ', ' - '), **grid}, kind)
+                for data, name, kind in layers
+            ],
+        )
+    return path

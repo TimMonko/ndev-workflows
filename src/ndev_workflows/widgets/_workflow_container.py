@@ -160,6 +160,12 @@ class WorkflowContainer(Container):
             tooltip='If checked, the original images will be '
             'concatenated with the results',
         )
+        self._save_as_zarr = CheckBox(
+            label='Save as OME-Zarr',
+            value=False,
+            tooltip='Save the results as OME-Zarr instead of OME-TIFF. '
+            'Ticked when the image directory has OME-Zarr images.',
+        )
         self.batch_button = PushButton(label='Batch Workflow')
         self._cancel_button = PushButton(label='Cancel')
         self._cancel_button.enabled = False
@@ -169,6 +175,7 @@ class WorkflowContainer(Container):
                 self.image_directory,
                 self.result_directory,
                 self._keep_original_images,
+                self._save_as_zarr,
                 self.batch_button,
                 self._cancel_button,
             ],
@@ -246,6 +253,9 @@ class WorkflowContainer(Container):
         directory = self.image_directory.value
         self.image_files = _find_image_files(directory)
         self.image_dir = directory
+        self._save_as_zarr.value = any(
+            file.suffix.lower() == '.zarr' for file in self.image_files
+        )
         img = nImage(self.image_files[0])
 
         # the batch reads the channels of an RGB image from S
@@ -387,6 +397,8 @@ class WorkflowContainer(Container):
             )
         else:
             self._progress_bar.label = f'Completed {total} Images'
+        if self._batch_runner.warning_count:
+            self._progress_bar.label += ' with warnings, see the log'
         self.batch_button.enabled = True
         self._cancel_button.enabled = False
 
@@ -423,6 +435,7 @@ class WorkflowContainer(Container):
             root_index_list=root_index_list,
             task_names=task_names,
             keep_original_images=self._keep_original_images.value,
+            save_as_zarr=self._save_as_zarr.value,
             root_list=root_list,
             squeezed_img_dims=self._squeezed_img_dims,
             log_file=result_dir / 'workflow.log.txt',

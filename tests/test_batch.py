@@ -178,6 +178,7 @@ def test_process_ome_zarr(tmp_path):
         'keep_original_images': True,
         'root_list': ['nuclei'],
         'squeezed_img_dims': 'YX',
+        'save_as_zarr': True,
     }
 
     # the second run replaces the first one's result
@@ -192,8 +193,40 @@ def test_process_ome_zarr(tmp_path):
     for _, layer_attrs, _ in layers:
         assert layer_attrs['scale'] == (0.5, 0.25)
 
-    with pytest.raises(FileExistsError, match='another output directory'):
+    # a run that only makes labels leaves nothing of the earlier result
+    settings |= {'task_names': ['objects'], 'keep_original_images': False}
+    process_workflow_file(image_file, result_dir=result_dir, **settings)
+    assert [k for _, _, k in nImage(path).get_layer_data_tuples()] == [
+        'labels'
+    ]
+
+    with pytest.raises(FileExistsError, match='another folder'):
         process_workflow_file(
             image_file, result_dir=image_file.parent, **settings
         )
     assert len(nImage(image_file).get_layer_data_tuples()) == 1
+
+
+def test_warns_about_other_scenes(tmp_path, caplog):
+    image_file = tmp_path / 'scenes.ome.tiff'
+    scene = np.zeros((1, 1, 1, 8, 9), dtype=np.uint16)
+    OmeTiffWriter.save([scene, scene], image_file)
+    workflow = Workflow()
+    workflow.set('blur', gaussian, 'nuclei')
+    workflow_file = tmp_path / 'workflow.yaml'
+    save_workflow(workflow_file, workflow)
+    result_dir = tmp_path / 'results'
+    result_dir.mkdir()
+
+    process_workflow_file(
+        image_file,
+        result_dir=result_dir,
+        workflow_file=workflow_file,
+        root_index_list=[0],
+        task_names=['blur'],
+        keep_original_images=False,
+        root_list=['nuclei'],
+        squeezed_img_dims='YX',
+    )
+
+    assert 'only the first of 2 scenes was processed' in caplog.text
